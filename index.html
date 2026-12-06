@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Snake — Nokia Style</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 20%, #3a3f4a, #1a1c22 70%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", Arial, sans-serif;
+    padding: 16px;
+  }
+  /* ---- Phone body ---- */
+  .phone {
+    width: 340px; max-width: 100%;
+    background: linear-gradient(180deg, #e8e8ea, #b9bac0 55%, #a3a5ac);
+    border-radius: 44px;
+    padding: 18px 18px 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 2px 3px rgba(255,255,255,.6);
+    position: relative;
+  }
+  .phone::before { /* earpiece */
+    content: ""; position: absolute; top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 70px; height: 8px; border-radius: 8px;
+    background: #6c6d74; box-shadow: inset 0 1px 2px rgba(0,0,0,.4);
+  }
+  /* ---- Screen shell ---- */
+  .screen-shell {
+    background: #2b2d33;
+    border-radius: 18px;
+    padding: 12px;
+    border: 2px solid #7c7e86;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,.6);
+  }
+  .screen {
+    background: #a4c93b; /* classic nokia greenish */
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 0 24px rgba(0,0,0,.28);
+    padding: 10px;
+  }
+  #game {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #a4c93b;
+    border-radius: 6px;
+    image-rendering: pixelated;
+  }
+  .hud {
+    display: flex; justify-content: space-between;
+    align-items: center;
+    color: #1c2a0e;
+    font-weight: 700; font-size: 13px;
+    letter-spacing: .5px;
+    padding: 0 2px 8px;
+    text-shadow: 0 1px 0 rgba(255,255,255,.25);
+  }
+  .brand { color: #243312; font-size: 12px; letter-spacing: 1px; }
+  .hud .score { background: #dce9a8; padding: 2px 8px; border-radius: 8px; border: 1px solid #7a9440; }
+  /* ---- Nav row (Nokia style) ---- */
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 14px 2px 12px;
+  }
+  .nav-btn {
+    background: linear-gradient(180deg, #d7d8dc, #b5b6bd);
+    border: none; border-radius: 14px;
+    box-shadow: 0 3px 0 #83858d, 0 5px 8px rgba(0,0,0,.25);
+    width: 66px; padding: 8px 0;
+    font-weight: 700; font-size: 12px; color: #333;
+    text-align: center; cursor: pointer;
+    transition: transform .06s, box-shadow .06s;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #83858d, 0 2px 4px rgba(0,0,0,.2);
+  }
+  /* ---- Keypad ---- */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px 8px;
+  }
+  .key {
+    background: linear-gradient(180deg, #eeeef0, #c9cad0);
+    border: none; border-radius: 12px;
+    height: 52px;
+    box-shadow: 0 3px 0 #8b8d94, 0 4px 6px rgba(0,0,0,.22);
+    color: #3a3c42;
+    font-size: 18px; font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+    transition: transform .06s, box-shadow .06s, color .1s;
+  }
+  .key:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #8b8d94, 0 2px 3px rgba(0,0,0,.18);
+  }
+  .key.direction { font-size: 20px; color: #1f2b6b; }
+  .key.center {
+    background: linear-gradient(180deg, #7f9c3f, #5d7430);
+    color: #eaf2d5;
+    font-size: 14px;
+    box-shadow: 0 3px 0 #424f2b, 0 4px 6px rgba(0,0,0,.25);
+  }
+  .key.wide {
+    grid-column: span 3;
+    height: 44px;
+    background: linear-gradient(180deg, #dcdce0, #b9bac1);
+    font-size: 13px; font-weight: 600; letter-spacing: 1px;
+  }
+  .footer-text {
+    text-align: center; margin-top: 12px;
+    font-size: 10px; color: #55575e; letter-spacing: .5px;
+  }
+  /* ---- Modal ---- */
+  .modal {
+    position: absolute; inset: 0;
+    background: rgba(10,15,5,.45);
+    display: none; align-items: center; justify-content: center;
+    z-index: 5; border-radius: 10px;
+  }
+  .modal.show { display: flex; }
+  .modal-box {
+    background: linear-gradient(180deg, #eef2d8, #d7dea8);
+    border: 3px solid #6e8238;
+    border-radius: 14px;
+    padding: 18px 22px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    color: #2a3515;
+    max-width: 75%;
+    animation: pop .18s ease;
+  }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-box h2 { font-size: 20px; margin-bottom: 5px; }
+  .modal-box .big { font-size: 34px; font-weight: 800; }
+  .modal-box p { font-size: 12px; margin: 4px 0 12px; }
+  .modal-box button {
+    background: linear-gradient(180deg, #7f9c3f, #5d7430);
+    color: #eaf2d5; border: none; border-radius: 10px;
+    padding: 8px 22px; font-size: 14px; font-weight: 700;
+    box-shadow: 0 3px 0 #3f4a2a; cursor: pointer;
+  }
+  .modal-box button:active { transform: translateY(2px); box-shadow: 0 1px 0 #3f4a2a; }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="screen-shell">
+    <div class="screen">
+      <div class="hud">
+        <span class="brand">SNAKE&#8482;</span>
+        <span class="score">SCORE <span id="scoreval">0</span></span>
+      </div>
+      <canvas id="game" width="300" height="300"></canvas>
+      <div class="modal" id="modal">
+        <div class="modal-box">
+          <h2 id="modalTitle">GAME OVER</h2>
+          <div class="big" id="modalScore">0</div>
+          <p id="modalBest">BEST: 0</p>
+          <button id="modalBtn">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="btnMenu">MENU</button>
+    <button class="nav-btn" id="btnStart">START</button>
+  </div>
+
+  <div class="keypad">
+    <button class="key" data-dir="up" id="keyUp" aria-label="Up">&#9650;</button>
+    <button class="key center" id="keyPause">PAUSE</button>
+    <button class="key" data-dir="up" id="keyUp2" style="visibility:hidden"></button>
+    <button class="key direction" data-dir="left" id="keyLeft" aria-label="Left">&#9664;</button>
+    <button class="key direction" data-dir="down" id="keyDown" aria-label="Down">&#9660;</button>
+    <button class="key direction" data-dir="right" id="keyRight" aria-label="Right">&#9654;</button>
+    <button class="key wide" id="keyReset">RESET</button>
+  </div>
+
+  <div class="footer-text">NOKIA-3300 &#8226; CLASSIC SNAKE</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Config ----
+  var COLS = 15, ROWS = 15;
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var scoreEl = document.getElementById("scoreval");
+  var modal = document.getElementById("modal");
+  var modalTitle = document.getElementById("modalTitle");
+  var modalScore = document.getElementById("modalScore");
+  var modalBest = document.getElementById("modalBest");
+
+  // ---- State ----
+  var snake, dir, nextDir, food, score, running, paused, gameOver;
+  function getBest() {
+    try {
+      if (typeof localStorage !== "undefined" && localStorage) {
+        return parseInt(localStorage.getItem("snake.nokia.best") || "0", 10);
+      }
+    } catch (e) {}
+    return 0;
+  }
+  var best = getBest();
+  var intervalId = null;
+  var SPEED = 150; // ms per tick
+
+  function init() {
+    var mid = Math.floor(COLS / 2);
+    snake = [
+      { x: mid,     y: mid },
+      { x: mid - 1, y: mid },
+      { x: mid - 2, y: mid }
+    ];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0;
+    running = false;
+    paused = false;
+    gameOver = false;
+    scoreEl.textContent = "0";
+    spawnFood();
+    draw();
+  }
+
+  function spawnFood() {
+    var free = [];
+    for (var y = 0; y < ROWS; y++) {
+      for (var x = 0; x < COLS; x++) {
+        var blocked = false;
+        for (var i = 0; i < snake.length; i++) {
+          if (snake[i].x === x && snake[i].y === y) { blocked = true; break; }
+        }
+        if (!blocked) free.push({ x: x, y: y });
+      }
+    }
+    if (free.length === 0) { food = null; return; }
+    food = free[Math.floor(Math.random() * free.length)];
+  }
+
+  function step() {
+    if (!running || paused || gameOver) return;
+    dir = nextDir;
+
+    var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    // wall collision -> game over
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+      endGame(); return;
+    }
+    // self collision
+    for (var i = 0; i < snake.length; i++) {
+      if (snake[i].x === head.x && snake[i].y === head.y) { endGame(); return; }
+    }
+
+    snake.unshift(head);
+
+    if (food && head.x === food.x && head.y === food.y) {
+      score += 10;
+      scoreEl.textContent = score;
+      spawnFood();
+      if (!food) { endGame(); return; } // board full -> won
+    } else {
+      snake.pop();
+    }
+
+    draw();
+  }
+
+  function endGame() {
+    gameOver = true;
+    running = false;
+    stopTimer();
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem("snake.nokia.best", String(best)); } catch (e) {}
+    }
+    modalTitle.textContent = (score >= 990) ? "YOU WIN!" : "GAME OVER";
+    modalScore.textContent = score;
+    modalBest.textContent = "BEST: " + best;
+    modal.classList.add("show");
+  }
+
+  function startGame() {
+    if (gameOver) { init(); }
+    modal.classList.remove("show");
+    running = true;
+    paused = false;
+    startTimer();
+  }
+
+  function togglePause() {
+    if (!running || gameOver) return;
+    paused = !paused;
+    if (paused) { stopTimer(); } else { startTimer(); }
+  }
+
+  function startTimer() {
+    stopTimer();
+    intervalId = setInterval(step, SPEED);
+  }
+  function stopTimer() {
+    if (intervalId) { clearInterval(intervalId); intervalId = null; }
+  }
+
+  function setDirection(nx, ny) {
+    // prevent reversing
+    if (nx === -dir.x && ny === -dir.y) return;
+    nextDir = { x: nx, y: ny };
+  }
+
+  // ---- Drawing ----
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var cell = canvas.width / COLS;
+
+    // subtle grid
+    ctx.strokeStyle = "rgba(0,0,0,0.07)";
+    ctx.lineWidth = 1;
+    for (var g = 0; g <= COLS; g++) {
+      ctx.beginPath(); ctx.moveTo(g * cell, 0); ctx.lineTo(g * cell, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, g * cell); ctx.lineTo(canvas.width, g * cell); ctx.stroke();
+    }
+
+    // food
+    if (food) {
+      ctx.save();
+      ctx.shadowColor = "#e63946"; ctx.shadowBlur = 8;
+      ctx.fillStyle = "#e63946";
+      roundRect(food.x * cell + 1, food.y * cell + 1, cell - 2, cell - 2, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // snake
+    for (var i = 0; i < snake.length; i++) {
+      var s = snake[i];
+      if (i === 0) {
+        ctx.fillStyle = "#1b3a1b";
+        ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 4;
+      } else {
+        ctx.fillStyle = "#2f6a2f";
+        ctx.shadowBlur = 0;
+      }
+      roundRect(s.x * cell + (i === 0 ? 0 : 1.5), s.y * cell + (i === 0 ? 0 : 1.5), cell - (i === 0 ? 0 : 3), cell - (i === 0 ? 0 : 3), (i === 0) ? 3 : 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // eyes on head
+    var h = snake[0];
+    ctx.fillStyle = "#fff";
+    var eyeR = cell * 0.14;
+    var ox = h.x * cell + cell / 2, oy = h.y * cell + cell / 2;
+    var ex = dir.x * cell * 0.18, ey = dir.y * cell * 0.18;
+    var px = -dir.y * cell * 0.16, py = dir.x * cell * 0.16;
+    ctx.beginPath(); ctx.arc(ox + ex + px, oy + ey + py, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ox + ex - px, oy + ey - py, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#111";
+    ctx.beginPath(); ctx.arc(ox + ex + px, oy + ey + py, eyeR * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ox + ex - px, oy + ey - py, eyeR * 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // ---- Controls ----
+  function bind(el, fn) {
+    if (!el) return;
+    el.addEventListener("click", function (e) { e.preventDefault(); fn(); });
+    el.addEventListener("touchstart", function (e) { e.preventDefault(); fn(); }, { passive: false });
+  }
+
+  // map for direction keys
+  function dirAction(d) {
+    switch (d) {
+      case "up": setDirection(0, -1); break;
+      case "down": setDirection(0, 1); break;
+      case "left": setDirection(-1, 0); break;
+      case "right": setDirection(1, 0); break;
+    }
+  }
+
+  // keyboard
+  document.addEventListener("keydown", function (e) {
+    switch (e.key) {
+      case "ArrowUp": case "w": case "W": e.preventDefault(); setDirection(0, -1); break;
+      case "ArrowDown": case "s": case "S": e.preventDefault(); setDirection(0, 1); break;
+      case "ArrowLeft": case "a": case "A": e.preventDefault(); setDirection(-1, 0); break;
+      case "ArrowRight": case "d": case "D": e.preventDefault(); setDirection(1, 0); break;
+      case " ":
+        e.preventDefault();
+        if (!running) startGame(); else togglePause();
+        break;
+      case "Enter":
+        e.preventDefault();
+        if (gameOver) startGame();
+        break;
+    }
+  });
+
+  // buttons
+  bind(document.getElementById("keyUp"), function () { dirAction("up"); });
+  bind(document.getElementById("keyDown"), function () { dirAction("down"); });
+  bind(document.getElementById("keyLeft"), function () { dirAction("left"); });
+  bind(document.getElementById("keyRight"), function () { dirAction("right"); });
+  bind(document.getElementById("keyPause"), togglePause);
+  bind(document.getElementById("btnStart"), function () {
+    if (gameOver) startGame(); else if (!running) startGame(); else togglePause();
+  });
+  bind(document.getElementById("keyReset"), function () { init(); });
+  bind(document.getElementById("btnMenu"), function () {
+    init();
+    modalTitle.textContent = "SNAKE";
+    modalScore.textContent = "0";
+    modalBest.textContent = "BEST: " + best;
+    modal.classList.add("show");
+  });
+  bind(document.getElementById("modalBtn"), startGame);
+
+  init();
+})();
+</script>
+</body>
+</html>
